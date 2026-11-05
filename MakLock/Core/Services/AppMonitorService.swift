@@ -148,12 +148,16 @@ final class AppMonitorService: ObservableObject {
         authenticatedApps.contains(bundleIdentifier)
     }
 
-    /// Check if an app has any normal-level windows (layer 0).
+    /// Check if an app has any visible normal-level windows (layer 0).
     /// Returns false when an app was Cmd+Q'd but its process stayed alive.
+    ///
+    /// Only on-screen windows count: some apps (e.g. WhatsApp) keep hidden,
+    /// off-screen layer-0 helper windows alive after Cmd+Q, which made this
+    /// always return true so the app was never re-locked.
     private func appHasWindows(_ app: NSRunningApplication) -> Bool {
         let pid = app.processIdentifier
         guard let windowList = CGWindowListCopyWindowInfo(
-            [.optionAll], kCGNullWindowID
+            [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
         ) as? [[String: Any]] else {
             return true // Assume yes if we can't query
         }
