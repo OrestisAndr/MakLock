@@ -14,14 +14,14 @@ struct SecuritySettingsView: View {
             Section {
                 Toggle("Require authentication on app launch", isOn: $settings.requireAuthOnLaunch)
                     .toggleStyle(.goldSwitch)
-                    .onChange(of: settings.requireAuthOnLaunch) { _ in
-                        Defaults.shared.appSettings = settings
+                    .onChange(of: settings.requireAuthOnLaunch) { value in
+                        Defaults.shared.updateAppSettings { $0.requireAuthOnLaunch = value }
                     }
 
                 Toggle("Require authentication on app switch", isOn: $settings.requireAuthOnActivate)
                     .toggleStyle(.goldSwitch)
-                    .onChange(of: settings.requireAuthOnActivate) { _ in
-                        Defaults.shared.appSettings = settings
+                    .onChange(of: settings.requireAuthOnActivate) { value in
+                        Defaults.shared.updateAppSettings { $0.requireAuthOnActivate = value }
                     }
             }
 
@@ -77,6 +77,7 @@ struct SecuritySettingsView: View {
         .formStyle(.grouped)
         .padding()
         .onAppear {
+            settings = Defaults.shared.appSettings
             hasBackupPassword = KeychainManager.shared.hasPassword()
         }
         .sheet(isPresented: $showPasswordSheet) {

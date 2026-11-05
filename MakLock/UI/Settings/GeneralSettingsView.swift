@@ -30,9 +30,7 @@ struct GeneralSettingsView: View {
                                 set: { newValue in
                                     let minutes = Int(newValue)
                                     settings.idleTimeoutMinutes = minutes
-                                    var current = Defaults.shared.appSettings
-                                    current.idleTimeoutMinutes = minutes
-                                    Defaults.shared.appSettings = current
+                                    Defaults.shared.updateAppSettings { $0.idleTimeoutMinutes = minutes }
                                     if settings.lockOnIdle {
                                         IdleMonitorService.shared.startMonitoring()
                                     }
@@ -57,9 +55,7 @@ struct GeneralSettingsView: View {
                             set: { newValue in
                                 let minutes = Int(newValue)
                                 settings.inactiveCloseMinutes = minutes
-                                var current = Defaults.shared.appSettings
-                                current.inactiveCloseMinutes = minutes
-                                Defaults.shared.appSettings = current
+                                Defaults.shared.updateAppSettings { $0.inactiveCloseMinutes = minutes }
                             }
                         ),
                         in: 1...60,
@@ -96,13 +92,21 @@ struct GeneralSettingsView: View {
         }
         .formStyle(.grouped)
         .padding()
+        .onAppear {
+            settings = Defaults.shared.appSettings
+        }
         .onChange(of: settings.launchAtLogin) { _ in save() }
         .onChange(of: settings.lockOnSleep) { _ in save() }
         .onChange(of: settings.lockOnIdle) { _ in save() }
     }
 
     private func save() {
-        Defaults.shared.appSettings = settings
+        // Write only the fields this tab owns, never the whole (possibly stale) copy.
+        Defaults.shared.updateAppSettings {
+            $0.launchAtLogin = settings.launchAtLogin
+            $0.lockOnSleep = settings.lockOnSleep
+            $0.lockOnIdle = settings.lockOnIdle
+        }
 
         // Start or stop idle monitoring based on toggle
         if settings.lockOnIdle {

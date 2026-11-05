@@ -51,6 +51,15 @@ final class Defaults {
         }
     }
 
+    /// Change only the given fields of the stored settings.
+    /// Always reads the latest stored value first, so a view holding an older
+    /// copy of `AppSettings` cannot overwrite fields that another view changed.
+    func updateAppSettings(_ change: (inout AppSettings) -> Void) {
+        var settings = appSettings
+        change(&settings)
+        appSettings = settings
+    }
+
     // MARK: - Flags
 
     /// Whether the user has completed first-launch onboarding.

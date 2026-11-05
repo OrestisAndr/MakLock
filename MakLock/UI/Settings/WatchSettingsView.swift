@@ -18,7 +18,7 @@ struct WatchSettingsView: View {
                 if watchService.bluetoothState == .poweredOn || watchService.bluetoothState == .unknown {
                     Toggle("Use Apple Watch to unlock", isOn: $settings.useWatchUnlock)
                         .onChange(of: settings.useWatchUnlock) { enabled in
-                            Defaults.shared.appSettings = settings
+                            Defaults.shared.updateAppSettings { $0.useWatchUnlock = enabled }
                             if enabled {
                                 watchService.startScanning()
                             } else {
@@ -49,7 +49,7 @@ struct WatchSettingsView: View {
                             Button("Unpair") {
                                 watchService.unpair()
                                 settings.useWatchUnlock = false
-                                Defaults.shared.appSettings = settings
+                                Defaults.shared.updateAppSettings { $0.useWatchUnlock = false }
                             }
                             .foregroundColor(MakLockColors.error)
                         }
@@ -89,9 +89,7 @@ struct WatchSettingsView: View {
                                 .onChange(of: sensitivity) { value in
                                     let rssi = Int(-90 + (value / 100.0) * 40)
                                     watchService.rssiThreshold = rssi
-                                    var s = Defaults.shared.appSettings
-                                    s.watchRssiThreshold = rssi
-                                    Defaults.shared.appSettings = s
+                                    Defaults.shared.updateAppSettings { $0.watchRssiThreshold = rssi }
                                 }
                             Text(sensitivityLabel)
                                 .frame(width: 50, alignment: .trailing)
@@ -113,6 +111,9 @@ struct WatchSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            settings = Defaults.shared.appSettings
+        }
     }
 
     // MARK: - Bluetooth Status
