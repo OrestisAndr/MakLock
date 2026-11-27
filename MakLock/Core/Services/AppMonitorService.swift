@@ -154,7 +154,7 @@ final class AppMonitorService: ObservableObject {
     /// Only on-screen windows count: some apps (e.g. WhatsApp) keep hidden,
     /// off-screen layer-0 helper windows alive after Cmd+Q, which made this
     /// always return true so the app was never re-locked.
-    private func appHasWindows(_ app: NSRunningApplication) -> Bool {
+    func appHasWindows(_ app: NSRunningApplication) -> Bool {
         let pid = app.processIdentifier
         guard let windowList = CGWindowListCopyWindowInfo(
             [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID

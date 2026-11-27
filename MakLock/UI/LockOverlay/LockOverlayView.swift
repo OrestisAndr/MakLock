@@ -106,8 +106,18 @@ struct LockOverlayView: View {
             }
             // Only the primary screen triggers Touch ID (prevents duplicate system prompts)
             if isPrimary {
+                let lockShownAt = Date()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    attemptTouchID()
+                    // Wait for a freshly launched app to settle, so it doesn't
+                    // take focus from the Touch ID dialog right after it appears.
+                    AppSettleWaiter.waitUntilSettled(
+                        bundleID: bundleIdentifier,
+                        lockShownAt: lockShownAt
+                    ) {
+                        // The lock may have been dismissed meanwhile (password, panic key).
+                        guard OverlayWindowService.shared.currentBundleIdentifier == bundleIdentifier else { return }
+                        attemptTouchID()
+                    }
                 }
             }
         }
@@ -121,7 +131,8 @@ struct LockOverlayView: View {
         OverlayWindowService.shared.setTouchIDMode(true)
 
         AuthenticationService.shared.authenticateWithTouchID(
-            reason: "Unlock \(appName)"
+            reason: "Unlock \(appName)",
+            lockedBundleID: bundleIdentifier
         ) { result in
             // Restore overlay level and mouse capture
             OverlayWindowService.shared.setTouchIDMode(false)
